@@ -26,6 +26,8 @@ select{flex:1;min-width:0}
 canvas{position:absolute;top:50%;left:50%;transform-origin:center;pointer-events:none}
 #notice{position:absolute;inset:0;display:grid;place-items:center;color:var(--accent);text-align:center}
 #zoom{position:absolute;right:12px;top:10px;color:#b2c4cf;text-shadow:0 1px 3px #000}
+#part{position:absolute;left:10px;top:10px;font-size:14px;padding:4px 8px;border-radius:6px;background:#080e15cf;color:var(--accent);pointer-events:none}
+#part:empty{display:none}
 #count{color:var(--accent);font-variant-numeric:tabular-nums}
 #slice{width:100%;margin:0;height:42px}
 .row button{padding:0 3px;flex:1;font-size:14px}

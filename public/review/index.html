@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>私人阅片</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <body>
 <form id="gate" autocomplete="off">
   <div class="mark" aria-hidden="true"><i></i></div>
@@ -21,6 +21,7 @@
   <header><select aria-label="影像序列"></select><button id="lock">锁定</button></header>
   <section id="stage">
     <canvas></canvas>
+    <output id="part"></output>
     <div id="notice" role="status"></div>
     <output id="zoom"></output>
   </section>
@@ -33,5 +34,5 @@
     </div>
   </footer>
 </main>
-<script src="viewer.js?v=2"></script>
+<script src="viewer.js?v=3"></script>
 </body></html>

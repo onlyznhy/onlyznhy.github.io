@@ -36,9 +36,9 @@ async function unlock(code) {
   try {
     const raw = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));
     key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-    groups = JSON.parse(new TextDecoder().decode(await openData('index.bin')));
+    groups = JSON.parse(new TextDecoder().decode(await openData('menu.bin')));
     groups.forEach((g,i) => series.add(new Option(g.name+' · '+g.frames.length+' 张', i)));
-    series.selectedIndex = 1;
+    series.selectedIndex = 0;
     field.value = '';
     el('#gate').hidden = true;
     el('main').hidden = false;
@@ -62,6 +62,12 @@ function stop() {
   el('#play').textContent = '播放';
 }
 
+async function loadPart(file, signal) {
+  const compressed = await openData(file,signal);
+  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Response(stream).arrayBuffer();
+}
+
 async function loadSeries() {
   stop();
   request?.abort();
@@ -73,17 +79,16 @@ async function loadSeries() {
   canvas.hidden = true;
   el('#notice').textContent = '正在加载序列…';
   el('#count').textContent = '';
+  el('#part').textContent = '';
   el('#zoom').textContent = '';
   document.querySelectorAll('footer button, #slice').forEach(control=>control.disabled=true);
   try {
-    const compressed = await openData(group.file,signal);
-    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate'));
-    const data = await new Response(stream).arrayBuffer();
+    const data = await Promise.all(group.files.map(file=>loadPart(file,signal)));
     if (signal.aborted) return;
     pixels = data;
     frames = group.frames;
     slider.max = frames.length;
-    index = Math.floor(frames.length/2);
+    index = group.files.length > 1 ? 0 : Math.floor(frames.length/2);
     el('#notice').textContent = '';
     canvas.hidden = false;
     el('#reset').disabled = el('#window').disabled = false;
@@ -114,8 +119,9 @@ new ResizeObserver(fit).observe(stage);
 function render(target) {
   if (!pixels) return;
   index = Math.max(0,Math.min(frames.length-1,target));
-  const {w,h,center,width,offset} = frames[index];
-  const source = new Uint16Array(pixels,offset,w*h);
+  const {w,h,center,width,offset,part,label} = frames[index];
+  el('#part').textContent = label;
+  const source = new Uint16Array(pixels[part],offset,w*h);
   if (canvas.width!==w || canvas.height!==h) {
     canvas.width=w;
     canvas.height=h;
