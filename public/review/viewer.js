@@ -19,15 +19,14 @@ async function openData(name, signal) {
   }, key, bytes.subarray(12));
 }
 
-el('#gate').onsubmit = async event => {
-  event.preventDefault();
+async function unlock(code) {
+  if (el('#enter').disabled) return;
   const field = el('#secret');
   const message = el('#message');
   if (!window.DecompressionStream || !window.crypto?.subtle || !window.PointerEvent) {
     message.textContent = '请用新版 Safari、Chrome 或 Edge 打开链接';
     return;
   }
-  const code = field.value.replace(/\s/g,'');
   if (!/^[A-Za-z0-9_-]{32}$/.test(code)) {
     message.textContent = '请粘贴完整的 32 位口令';
     return;
@@ -50,6 +49,11 @@ el('#gate').onsubmit = async event => {
   } finally {
     el('#enter').disabled = false;
   }
+}
+
+el('#gate').onsubmit = event => {
+  event.preventDefault();
+  unlock(el('#secret').value.replace(/\s/g,''));
 };
 
 function stop() {
@@ -203,3 +207,12 @@ stage.onlostpointercapture = event => {
 el('#lock').onclick = () => location.reload();
 document.addEventListener('visibilitychange',stop);
 window.addEventListener('pageshow',event=>{ if(event.persisted) location.reload(); });
+
+function openInvitation() {
+  if (!location.hash) return;
+  const code = location.hash.slice(1);
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!key) unlock(code);
+}
+window.addEventListener('hashchange', openInvitation);
+openInvitation();
