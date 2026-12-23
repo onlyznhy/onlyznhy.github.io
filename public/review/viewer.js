@@ -5,56 +5,34 @@ const canvas = el('canvas');
 const context = canvas.getContext('2d');
 const slider = el('#slice');
 const series = el('select');
-let key, groups, pixels, timer, request;
+let groups, pixels, timer, request;
 let frames = [], index = 0;
 let scale = 1, x = 0, y = 0;
 let windowing = false, delta = 0, contrast = 1;
 
 async function openData(name, signal) {
-  const response = await fetch('data/' + name, {signal, cache:'no-store', credentials:'omit'});
+  const response = await fetch('images/' + name, {signal, cache:'no-store', credentials:'omit'});
   if (!response.ok) throw Error('network');
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  return crypto.subtle.decrypt({
-    name:'AES-GCM', iv:bytes.slice(0,12), additionalData:new TextEncoder().encode(name)
-  }, key, bytes.subarray(12));
+  return response;
 }
 
-async function unlock(code) {
-  if (el('#enter').disabled) return;
-  const field = el('#secret');
-  const message = el('#message');
-  if (!window.DecompressionStream || !window.crypto?.subtle || !window.PointerEvent) {
-    message.textContent = '请用新版 Safari、Chrome 或 Edge 打开链接';
+async function start() {
+  document.querySelectorAll('footer button, #slice').forEach(control=>control.disabled=true);
+  if (!window.DecompressionStream || !window.PointerEvent) {
+    el('#notice').textContent = '请用新版 Safari、Chrome 或 Edge 打开链接';
     return;
   }
-  if (!/^[A-Za-z0-9_-]{32}$/.test(code)) {
-    message.textContent = '请粘贴完整的 32 位口令';
-    return;
-  }
-  el('#enter').disabled = true;
-  message.textContent = '正在验证…';
   try {
-    const raw = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));
-    key = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-    groups = JSON.parse(new TextDecoder().decode(await openData('menu.bin')));
-    groups.forEach((g,i) => series.add(new Option(g.name+' · '+g.frames.length+' 张', i)));
+    const response = await openData('menu.json');
+    groups = await response.json();
+    groups.forEach((group,i) => series.add(new Option(group.name+' · '+group.frames.length+' 张', i)));
     series.selectedIndex = 0;
-    field.value = '';
-    el('#gate').hidden = true;
-    el('main').hidden = false;
+    series.disabled = false;
     loadSeries();
-  } catch (error) {
-    key = null;
-    message.textContent = error.name === 'OperationError' ? '口令不匹配，请重新粘贴' : '连接失败，请检查网络后重试';
-  } finally {
-    el('#enter').disabled = false;
+  } catch {
+    el('#notice').textContent = '加载失败，点这里重试';
   }
 }
-
-el('#gate').onsubmit = event => {
-  event.preventDefault();
-  unlock(el('#secret').value.replace(/\s/g,''));
-};
 
 function stop() {
   clearInterval(timer);
@@ -64,7 +42,7 @@ function stop() {
 
 async function loadPart(file, signal) {
   const compressed = await openData(file,signal);
-  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate'));
+  const stream = compressed.body.pipeThrough(new DecompressionStream('deflate'));
   return new Response(stream).arrayBuffer();
 }
 
@@ -99,13 +77,25 @@ async function loadSeries() {
   }
 }
 series.onchange = loadSeries;
-el('#notice').onclick = () => { if (el('#notice').textContent.includes('失败')) loadSeries(); };
+el('#notice').onclick = () => {
+  if (!el('#notice').textContent.includes('失败')) return;
+  el('#notice').textContent = '正在加载…';
+  if (groups) loadSeries();
+  else start(); };
 
 function fit() {
   if (!pixels) return;
-  const ratio = frames[index].ratio;
-  const w = Math.min(stage.clientWidth,stage.clientHeight*ratio)*scale;
-  const h = w/ratio;
+  const frame = frames[index];
+  const ratio = frame.ratio;
+  let width = Math.min(stage.clientWidth,stage.clientHeight*ratio);
+  if (groups[series.selectedIndex].nativeSize) {
+    // Use a single pixel scale across all three projections.
+    const maxWidth = Math.max(...frames.map(f=>f.w));
+    const maxHeight = Math.max(...frames.map(f=>f.h));
+    width = frame.w * Math.min(1,stage.clientWidth/maxWidth,stage.clientHeight/maxHeight);
+  }
+  const w = width*scale;
+  const h = groups[series.selectedIndex].nativeSize ? w*frame.h/frame.w : w/ratio;
   const bound = (v,limit) => Math.sign(v)*Math.min(Math.abs(v),Math.max(0,limit));
   x = bound(x,(w-stage.clientWidth)/2);
   y = bound(y,(h-stage.clientHeight)/2);
@@ -210,15 +200,6 @@ stage.onlostpointercapture = event => {
   fingers.delete(event.pointerId);
   origin=null;
 };
-el('#lock').onclick = () => location.reload();
 document.addEventListener('visibilitychange',stop);
-window.addEventListener('pageshow',event=>{ if(event.persisted) location.reload(); });
-
-function openInvitation() {
-  if (!location.hash) return;
-  const code = location.hash.slice(1);
-  history.replaceState(null, '', location.pathname + location.search);
-  if (!key) unlock(code);
-}
-window.addEventListener('hashchange', openInvitation);
-openInvitation();
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+start();
