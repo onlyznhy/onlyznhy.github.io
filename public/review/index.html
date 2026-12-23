@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>私人阅片</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<form id="gate" autocomplete="off">
+  <div class="mark" aria-hidden="true"><i></i></div>
+  <h1>私人阅片</h1>
+  <p>输入分享人提供的口令，在此设备解密影像。</p>
+  <label for="secret">阅片口令</label>
+  <input id="secret" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="粘贴口令">
+  <button id="enter" class="primary" type="submit">打开影像</button>
+  <div id="message" role="alert"></div>
+</form>
+<main hidden>
+  <header><select aria-label="影像序列"></select><button id="lock">锁定</button></header>
+  <section id="stage">
+    <canvas></canvas>
+    <div id="notice" role="status"></div>
+    <output id="zoom"></output>
+  </section>
+  <footer>
+    <div class="row"><output id="count"></output><span id="hint">单指上下滑动翻片 · 双指缩放</span></div>
+    <input aria-label="切片位置" id="slice" type="range" min="1" value="1">
+    <div class="row">
+      <button id="prev">上一张</button><button id="play">播放</button>
+      <button id="next">下一张</button><button id="window" aria-pressed="false">调窗</button><button id="reset">复位</button>
+    </div>
+  </footer>
+</main>
+<script src="viewer.js"></script>
+</body></html>
